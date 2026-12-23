@@ -293,6 +293,18 @@ def brick(cfg) -> None:
                    cwd=src, env={"CUE_NODE": "default"})
 
 
+def _open_pipeline(cfg) -> None:
+    """Open ONLY the Pipeline surface window -- the single-window launcher (no pairing
+    terminal, no CueVault). Same window shape as the card-in Pipeline surface so the two
+    stay identical; this is just surface #5 of ignite(), on its own."""
+    p = cfg.get("surfaces", {}).get("pipeline", {})
+    win = p.get("window", {})
+    w, h = int(win.get("width", 420)), int(win.get("height", 900))
+    url = p.get("url", "")
+    _log("Pipeline-only window %dx%d at %s" % (w, h, url))
+    _chrome_window(url, w, h)
+
+
 def main() -> None:
     cfg = _load_config()
     if not cfg or not cfg.get("enabled", False):
@@ -352,4 +364,21 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys as _sys
+    _arg = _sys.argv[1] if len(_sys.argv) > 1 else ""
+    if _arg == "ignite":
+        # Manual trigger (e.g. maestro.sh "Cue-Vault"): run the SAME bring-up as a card
+        # insert -- pairing terminal (cue go) + CueVault + Pipeline -- bypassing the
+        # card-present state machine. Force live (a manual launch always acts) and skip
+        # the native confirm (picking the menu item IS the consent).
+        _cfg = _load_config() or {}
+        _cfg["mode"] = "live"
+        _cfg.setdefault("confirm", {})["on"] = False
+        ignite(_cfg)
+    elif _arg == "pipeline":
+        # Just the Pipeline window (maestro.sh "Pipeline").
+        _cfg = _load_config() or {}
+        _cfg["mode"] = "live"
+        _open_pipeline(_cfg)
+    else:
+        main()
